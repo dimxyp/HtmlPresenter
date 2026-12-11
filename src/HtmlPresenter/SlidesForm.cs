@@ -19,12 +19,23 @@ internal sealed class SlidesForm : Form
         return reader.ReadToEnd();
     });
 
+    const int ResizeBorder = 8;
+    const int WmNcHitTest = 0x84;
+    const int HtClient = 1;
+    const int HtRight = 11;
+
     readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
     Rectangle placement;
+    bool resizable;
+    bool fullScreen;
     string? deckPath;
 
     public event Action<DeckInfo>? DeckLoaded;
     public event Action<int>? SlideChanged;
+    public event Action<string>? CommandReceived;
+    public event Action? Resized;
+
+    public bool IsFullScreen => fullScreen;
 
     // No title bar in any layout, so sharing this window shows only the slides. The app positions it.
     public SlidesForm()
@@ -51,6 +62,8 @@ internal sealed class SlidesForm : Form
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
         core.DocumentTitleChanged += (_, _) => Text = core.DocumentTitle;
         core.WebMessageReceived += OnWebMessage;
+        // The deck's own full screen (e.g. its F key) fills the whole screen, not just this window.
+        core.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(core.ContainsFullScreenElement);
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
@@ -73,25 +86,68 @@ internal sealed class SlidesForm : Form
     public void GoTo(int index) => Run($"go({index})");
     public void Key(string key) => Run($"key({JsonSerializer.Serialize(key)})");
 
-    /// <summary>A whole screen (full screen) or, with a single screen, the part left of the notes.</summary>
-    public void Place(Rectangle bounds)
+    /// <summary>
+    /// Where the slides go when not full screen: a whole screen, or with a single screen the part left of
+    /// the notes. In that case the right edge can be dragged to move the split.
+    /// </summary>
+    public void Place(Rectangle bounds, bool resizable)
     {
         placement = bounds;
+        this.resizable = resizable;
+        ApplyBounds();
+    }
+
+    public void SetFullScreen(bool on)
+    {
+        if (fullScreen == on) return;
+        fullScreen = on;
+        ApplyBounds();
+        if (on) FocusSlides();
+        // Leaving full screen with F11 or Esc also ends the deck's own full screen, so its F key works next time.
+        else if (web.CoreWebView2 is not null) _ = web.ExecuteScriptAsync("document.fullscreenElement && document.exitFullscreen()");
+    }
+
+    public void FocusSlides()
+    {
+        Activate();
+        web.Focus();
+    }
+
+    void ApplyBounds()
+    {
         WindowState = FormWindowState.Normal;
-        Bounds = bounds;
+        // A thin black strip right of the slides is the resize handle of this window without a title bar.
+        Padding = resizable && !fullScreen ? new Padding(0, 0, ResizeBorder, 0) : Padding.Empty;
+        Bounds = fullScreen ? Screen.FromRectangle(placement).Bounds : placement;
     }
 
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        Bounds = placement;
+        ApplyBounds();
     }
 
     // Moving between screens with different scaling must not shrink or grow the window.
     protected override void OnDpiChanged(DpiChangedEventArgs e)
     {
         base.OnDpiChanged(e);
-        Bounds = placement;
+        ApplyBounds();
+    }
+
+    protected override void OnResizeEnd(EventArgs e)
+    {
+        base.OnResizeEnd(e);
+        if (fullScreen || !resizable || Bounds == placement) return;
+        placement = Bounds;
+        Resized?.Invoke();
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg != WmNcHitTest || !resizable || fullScreen || m.Result != HtClient) return;
+        var screenX = unchecked((short)(long)m.LParam);
+        if (screenX >= Bounds.Right - ResizeBorder) m.Result = HtRight;
     }
 
     void Run(string call)
@@ -111,6 +167,9 @@ internal sealed class SlidesForm : Form
                 break;
             case "slide":
                 SlideChanged?.Invoke(message.GetProperty("index").GetInt32());
+                break;
+            case "command":
+                CommandReceived?.Invoke(message.GetProperty("name").GetString() ?? "");
                 break;
         }
     }

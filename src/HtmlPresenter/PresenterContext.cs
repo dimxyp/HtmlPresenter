@@ -14,7 +14,9 @@ internal sealed class PresenterContext : ApplicationContext
     readonly Dictionary<int, string> slideNotes;
     readonly bool notesInFile;
     DeckInfo? info;
+    Layout? layout;
     int current;
+    bool notesVisible = true;
     bool imported;
     bool dirty;
     bool arranging;
@@ -44,6 +46,19 @@ internal sealed class PresenterContext : ApplicationContext
         notes.NoteEdited += OnNoteEdited;
         notes.SaveRequested += () => Save();
         notes.ScreensRequested += () => _ = ArrangeAsync(chooseScreens: true);
+        notes.NotesToggleRequested += ToggleNotes;
+        notes.FullScreenRequested += ToggleFullScreen;
+        notes.ResizeEnd += (_, _) => MoveSplit(notes.Bounds.Left);
+        slides.Resized += () => MoveSplit(slides.Bounds.Right);
+        slides.CommandReceived += command =>
+        {
+            switch (command)
+            {
+                case "toggle-notes": ToggleNotes(); break;
+                case "toggle-fullscreen": ToggleFullScreen(); break;
+                case "exit-fullscreen": slides.SetFullScreen(false); break;
+            }
+        };
         notes.FontSizeChanged += size =>
         {
             settings.FontSize = size;
@@ -95,21 +110,10 @@ internal sealed class PresenterContext : ApplicationContext
         arranging = true;
         try
         {
-            var layout = await ChooseLayoutAsync(chooseScreens);
-            if (layout is null) return false;
-
-            if (layout.SingleScreen)
-            {
-                var area = layout.Slides.WorkingArea;
-                var width = area.Width * 62 / 100;
-                slides.Place(new Rectangle(area.X, area.Y, width, area.Height));
-                notes.ShowWindowed(new Rectangle(area.X + width, area.Y, area.Width - width, area.Height));
-            }
-            else
-            {
-                slides.Place(layout.Slides.Bounds);
-                notes.ShowMaximized(layout.Notes);
-            }
+            var chosen = await ChooseLayoutAsync(chooseScreens);
+            if (chosen is null) return false;
+            layout = chosen;
+            ApplyLayout();
             return true;
         }
         finally
@@ -117,6 +121,59 @@ internal sealed class PresenterContext : ApplicationContext
             arranging = false;
         }
     }
+
+    void ApplyLayout()
+    {
+        if (layout is null) return;
+        if (!layout.SingleScreen)
+        {
+            slides.Place(layout.Slides.Bounds, resizable: false);
+            notes.ShowMaximized(layout.Notes);
+            return;
+        }
+
+        var area = layout.Slides.WorkingArea;
+        if (!notesVisible)
+        {
+            slides.Place(area, resizable: false);
+            return;
+        }
+        var width = (int)(area.Width * ClampSplit(settings.SplitRatio, area));
+        slides.Place(new Rectangle(area.X, area.Y, width, area.Height), resizable: true);
+        notes.ShowWindowed(new Rectangle(area.X + width, area.Y, area.Width - width, area.Height));
+    }
+
+    // Single screen: dragging the edge between the slides and the notes moves the split for both windows.
+    void MoveSplit(int edge)
+    {
+        if (layout is not { SingleScreen: true } || !notesVisible) return;
+        var area = layout.Slides.WorkingArea;
+        settings.SplitRatio = ClampSplit((edge - area.X) / (double)area.Width, area);
+        settings.Save();
+        ApplyLayout();
+    }
+
+    // Leaves the notes window at least its minimum width.
+    double ClampSplit(double ratio, Rectangle area) =>
+        Math.Clamp(ratio, Settings.MinSplit, Math.Min(Settings.MaxSplit, 1 - notes.MinimumSize.Width / (double)area.Width));
+
+    void ToggleNotes()
+    {
+        notesVisible = !notesVisible;
+        ApplyLayout();
+        if (notesVisible)
+        {
+            notes.Show();
+            notes.Activate();
+        }
+        else
+        {
+            notes.Hide();
+            slides.FocusSlides();
+        }
+    }
+
+    void ToggleFullScreen() => slides.SetFullScreen(!slides.IsFullScreen);
 
     async Task<Layout?> ChooseLayoutAsync(bool chooseScreens)
     {

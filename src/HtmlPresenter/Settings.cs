@@ -10,6 +10,11 @@ internal sealed class Settings
     public int FontSize { get; set; } = 28;
     public string? LastFolder { get; set; }
 
+    /// <summary>With a single screen: the share of its width used by the slides (the rest shows the notes).</summary>
+    public double SplitRatio { get; set; } = 0.62;
+    public const double MinSplit = 0.3;
+    public const double MaxSplit = 0.85;
+
     /// <summary>Chosen screens per screen setup (key: the connected monitors).</summary>
     public Dictionary<string, ScreenChoice> Setups { get; set; } = [];
 

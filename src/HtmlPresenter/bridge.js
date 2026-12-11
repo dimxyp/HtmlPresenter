@@ -1,6 +1,6 @@
 // Injected into every deck by HTML Presenter. It reports the slide count, titles and current slide,
-// and lets the notes window move the deck. Supported decks: .slide sections (the active one has the
-// class active/current/present), reveal.js, or #1, #2... in the address.
+// lets the notes window move the deck and passes the app shortcuts (N, F11, Esc) to the app. Supported
+// decks: .slide sections (the active one has the class active/current/present), reveal.js, or #1, #2...
 (() => {
   if (window.top !== window || window.__presenter) return;
   const post = (message) => window.chrome.webview.postMessage(message);
@@ -73,6 +73,18 @@
   }
 
   window.__presenter = { next: () => key('ArrowRight'), previous: () => key('ArrowLeft'), go, key };
+
+  // App shortcuts work in the slides window too: N shows or hides the notes, F11 toggles full screen.
+  addEventListener('keydown', (event) => {
+    if (!event.isTrusted || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.key === 'Escape') { post({ type: 'command', name: 'exit-fullscreen' }); return; }
+    const name = event.key === 'F11' ? 'toggle-fullscreen' : event.key === 'n' || event.key === 'N' ? 'toggle-notes' : null;
+    if (!name) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    post({ type: 'command', name });
+  }, true);
 
   function start() {
     new MutationObserver(schedule).observe(document.documentElement, {

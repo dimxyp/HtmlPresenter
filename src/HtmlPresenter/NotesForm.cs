@@ -33,6 +33,8 @@ internal sealed class NotesForm : Form
     public event Action? LastRequested;
     public event Action? ScreensRequested;
     public event Action? SaveRequested;
+    public event Action? NotesToggleRequested;
+    public event Action? FullScreenRequested;
     public event Action<string>? KeyRequested;
     public event Action<string>? NoteEdited;
     public event Action<int>? FontSizeChanged;
@@ -47,7 +49,7 @@ internal sealed class NotesForm : Form
         ForeColor = Theme.Text;
         Font = new Font("Segoe UI", 11f);
         StartPosition = FormStartPosition.Manual;
-        MinimumSize = new Size(560, 360);
+        MinimumSize = new Size(420, 320);
         KeyPreview = true;
 
         var smaller = new FlatButton("A-");
@@ -178,6 +180,7 @@ internal sealed class NotesForm : Form
             case Keys.PageDown: NextRequested?.Invoke(); return true;
             case Keys.PageUp: PreviousRequested?.Invoke(); return true;
             case Keys.Control | Keys.S: SaveRequested?.Invoke(); return true;
+            case Keys.F11: FullScreenRequested?.Invoke(); return true;
             case Keys.Control | Keys.Oemplus:
             case Keys.Control | Keys.Add:
                 ChangeFont(+2);
@@ -198,6 +201,7 @@ internal sealed class NotesForm : Form
                 case Keys.Home: FirstRequested?.Invoke(); return true;
                 case Keys.End: LastRequested?.Invoke(); return true;
                 case Keys.R: KeyRequested?.Invoke("r"); return true;
+                case Keys.N: NotesToggleRequested?.Invoke(); return true;
             }
         }
         return base.ProcessCmdKey(ref msg, keyData);

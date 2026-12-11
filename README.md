@@ -26,17 +26,20 @@ It requires the .NET 9 Desktop Runtime and the WebView2 Runtime, which comes wit
   * The choice is remembered for that set of screens, such as the office dock, a projector or a TV.
   * To choose again, hold **Shift** while starting, or click **Screens...** in the notes window.
 * With a single screen, slides and notes open side by side, which is useful for rehearsing.
+  * Drag the edge between them to make the slides larger or smaller. The split is remembered.
+  * **N** hides the notes, and the slides take the whole width.
 * The slides window never has a title bar, so sharing it shows only the slides.
 * Docking, undocking or plugging in a projector during a presentation applies the remembered layout again.
 
 | Where | Keys |
 |---|---|
+| Both windows | **N** shows or hides the notes (not while you edit them). **F11** turns full-screen slides on or off. The deck's own full-screen key, such as **F**, does the same, and **Esc** leaves full screen. |
 | Notes window | **PageDown / PageUp** always change slide, even while editing. Most presentation clickers send these keys. |
 | Notes window, not editing | **→ / Space / Enter** next, **←** previous, **Home / End**, **R** replays the animation |
 | Notes window | Click the notes to edit them. **Esc** stops editing. **Ctrl+S** saves now. **Ctrl + / Ctrl -** change the font size. |
 | Slides window | The deck's own keys |
 
-Closing either window ends the presentation, after the last edits are saved.
+Closing either window ends the presentation, after the last edits are saved. When the notes are hidden, press **Alt+F4** in the slides window.
 
 ## Deck format
 
