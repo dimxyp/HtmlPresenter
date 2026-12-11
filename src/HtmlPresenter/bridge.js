@@ -1,6 +1,7 @@
 // Injected into every deck by HTML Presenter. It reports the slide count, titles and current slide,
 // lets the notes window move the deck and passes the app shortcuts (N, F11, Esc) to the app. Supported
-// decks: .slide sections (the active one has the class active/current/present), reveal.js, or #1, #2...
+// decks: .slide sections (the visible one has the class active/current/present or matches #1, #2... in
+// the address) and reveal.js. Any other page counts as a single slide.
 (() => {
   if (window.top !== window || window.__presenter) return;
   const post = (message) => window.chrome.webview.postMessage(message);

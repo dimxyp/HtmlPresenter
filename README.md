@@ -45,9 +45,10 @@ Closing either window ends the presentation, after the last edits are saved. Whe
 
 The app follows the current slide of:
 
-* decks whose slides are `.slide` elements, where the visible slide has the class `active`, `current` or `present`;
-* reveal.js decks;
-* decks that use `#1`, `#2`, ... in the address.
+* decks whose slides are `.slide` elements, where the visible slide has the class `active`, `current` or `present`, or matches `#1`, `#2`, ... at the end of the address;
+* reveal.js decks.
+
+Any other HTML file also opens, and it can get notes, but the whole page counts as a single slide.
 
 Slide titles come from each slide's first `h1`, `h2` or `h3`.
 
