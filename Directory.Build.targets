@@ -1,0 +1,8 @@
+<Project>
+  <!-- WinForms only: drop the WPF assembly that the WebView2 package always references (avoids warning MSB3277). -->
+  <Target Name="RemoveWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>
