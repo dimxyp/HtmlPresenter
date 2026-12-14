@@ -12,12 +12,22 @@ A small Windows app for presenting HTML slide decks on two screens. It uses WebV
 
 ```powershell
 .\install.ps1              # per user, no administrator rights
-.\install.ps1 -Uninstall
 ```
 
 The script publishes the app to `%LOCALAPPDATA%\Programs\HtmlPresenter`. It adds **HTML Presenter** to the Start menu and to **Open with** for `.html` files. It does not change your default app for HTML files.
 
 It requires the .NET 9 Desktop Runtime and the WebView2 Runtime, which comes with Microsoft Edge.
+
+## Uninstall
+
+Close HTML Presenter, then run:
+
+```powershell
+.\uninstall.ps1                    # keeps your settings
+.\uninstall.ps1 -RemoveSettings    # also removes settings and the WebView2 cache
+```
+
+It removes the app, the Start menu shortcut and the **Open with** entries. Your presentations and the notes saved inside them are not changed. `.\install.ps1 -Uninstall` does the same as `.\uninstall.ps1`.
 
 ## Present
 

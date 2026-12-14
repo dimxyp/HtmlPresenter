@@ -5,12 +5,17 @@
 .DESCRIPTION
     Publishes the app to %LOCALAPPDATA%\Programs\HtmlPresenter, adds "HTML Presenter" to the Start menu
     and to the "Open with" menu of .html/.htm files. It does not change the default app for HTML files.
-    -Uninstall removes all of that again (settings in %LOCALAPPDATA%\HtmlPresenter are kept).
+    To remove it, run uninstall.ps1 (-Uninstall here does the same).
 #>
 [CmdletBinding()]
 param([switch]$Uninstall)
 
 $ErrorActionPreference = 'Stop'
+if ($Uninstall) {
+    & (Join-Path $PSScriptRoot 'uninstall.ps1')
+    return
+}
+
 $target = Join-Path $env:LOCALAPPDATA 'Programs\HtmlPresenter'
 $exe = Join-Path $target 'HtmlPresenter.exe'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'HTML Presenter.lnk'
@@ -22,20 +27,6 @@ function Update-ShellAssociations {
 [DllImport("shell32.dll")] public static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
 '@
     [HtmlPresenterSetup.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
-}
-
-if ($Uninstall) {
-    $classes.DeleteSubKeyTree($progId, $false)
-    $classes.DeleteSubKeyTree('Applications\HtmlPresenter.exe', $false)
-    foreach ($extension in '.html', '.htm') {
-        $openWith = $classes.OpenSubKey("$extension\OpenWithProgids", $true)
-        if ($openWith) { $openWith.DeleteValue($progId, $false); $openWith.Dispose() }
-    }
-    Remove-Item -LiteralPath $shortcut -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $target -Recurse -ErrorAction SilentlyContinue
-    Update-ShellAssociations
-    Write-Host 'HTML Presenter removed. Settings remain in %LOCALAPPDATA%\HtmlPresenter.'
-    return
 }
 
 if (Test-Path -LiteralPath $target) { Remove-Item -Path (Join-Path $target '*') -Recurse -Force }
